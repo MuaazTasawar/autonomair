@@ -1,17 +1,38 @@
 {
+  "takeoff_altitude": 10,
   "default_altitude": 10,
   "default_airspeed": 5,
-  "takeoff_altitude": 10,
   "waypoint_acceptance_radius": 2,
   "rtl_altitude": 15,
+  "waypoints": [
+    {"lat": -35.3633245, "lon": 149.1652373, "alt": 10},
+    {"lat": -35.3629641, "lon": 149.1644025, "alt": 15},
+    {"lat": -35.3624967, "lon": 149.1650177, "alt": 10},
+    {"lat": -35.3628731, "lon": 149.1658758, "alt": 12}
+  ],
+
   "geofence_radius": 500,
+  "max_altitude": 120,
   "battery_failsafe_percent": 20,
+  "battery_critical_percent": 10,
+  "link_timeout": 5,
+
+  "preflight_timeout": 60,
+  "climb_timeout": 60,
+  "landing_timeout": 180,
+  "waypoint_timeout": 120,
+
+  "swarm_size": 3,
   "formation_spacing": 10,
+  "formation_altitude_step": 2,
+
   "target_color_lower": [25, 40, 40],
   "target_color_upper": [95, 255, 255],
-  "sitl_instances": [
-    {"id": 0, "port": 14550},
-    {"id": 1, "port": 14560},
-    {"id": 2, "port": 14570}
-  ]
+  "camera_hfov_deg": 62,
+  "landing_max_speed": 1.0,
+  "landing_descent_speed": 0.5,
+  "landing_kp": 0.5,
+  "landing_ki": 0.02,
+  "landing_kd": 0.1,
+  "target_lost_timeout": 10
 }

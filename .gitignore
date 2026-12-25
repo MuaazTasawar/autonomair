@@ -1,15 +1,31 @@
+# Python
 __pycache__/
 *.py[cod]
 *.so
-.env
-venv/
-env/
 *.egg-info/
 dist/
 build/
-.DS_Store
+venv/
+env/
+.venv/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Secrets and local state
+.env
 *.log
+*.log.*
+
+# Simulator and flight logs
 *.mavlink
-sitl_instance/
-*.bin
 *.tlog
+*.bin
+sitl_instance/
+
+.DS_Store
