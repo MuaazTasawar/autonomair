@@ -1,0 +1,24 @@
+services:
+  autonomair:
+    build: .
+    init: true
+    command: ["dashboard", "--host", "0.0.0.0"]
+    environment:
+      AUTONOMAIR_DASHBOARD_TOKEN: ${AUTONOMAIR_DASHBOARD_TOKEN:?set a token of at least 16 characters}
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      # Keeps the downloaded simulator between runs
+      - simulator:/home/autonomair/.dronekit
+    # Time to fly home and land after `docker compose stop`
+    stop_grace_period: 3m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+    restart: "no"  # never relaunch a flight unattended
+
+volumes:
+  simulator:

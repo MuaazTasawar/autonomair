@@ -1,0 +1,8 @@
+*
+!autonomair
+!config
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+**/__pycache__
