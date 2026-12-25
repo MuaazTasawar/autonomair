@@ -1,0 +1,233 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0d1117;
+  color: #c9d1d9;
+  font-family: 'Segoe UI', monospace;
+  font-size: 14px;
+}
+
+header {
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+header h1 {
+  font-size: 18px;
+  color: #58a6ff;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+#connection-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+#status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f85149;
+  transition: background 0.3s;
+}
+
+#status-dot.connected { background: #3fb950; }
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 16px;
+  padding: 16px;
+}
+
+.card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.card h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #8b949e;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #21262d;
+  padding-bottom: 8px;
+}
+
+/* Telemetry values */
+.telem-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.telem-item label {
+  display: block;
+  font-size: 10px;
+  color: #8b949e;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.telem-item span {
+  font-size: 22px;
+  font-weight: 600;
+  color: #58a6ff;
+  font-family: monospace;
+}
+
+.telem-item span.warn { color: #d29922; }
+.telem-item span.danger { color: #f85149; }
+.telem-item span.ok { color: #3fb950; }
+
+/* Battery bar */
+.battery-wrap {
+  margin-top: 8px;
+}
+
+.battery-bar {
+  height: 8px;
+  background: #21262d;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.battery-fill {
+  width: 0;
+  height: 100%;
+  background: #3fb950;
+  transition: width 0.5s, background 0.5s;
+  border-radius: 4px;
+}
+
+/* Map */
+#map {
+  height: 260px;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+}
+
+/* Attitude indicator (canvas) */
+#attitude-canvas {
+  display: block;
+  margin: 0 auto;
+}
+
+/* Mode badge */
+#mode-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  background: #1f6feb33;
+  color: #58a6ff;
+  border: 1px solid #1f6feb;
+  margin-bottom: 10px;
+}
+
+/* Commands */
+.cmd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.cmd-btn {
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: opacity 0.2s;
+}
+
+.cmd-btn:hover { opacity: 0.8; }
+.cmd-btn.rtl     { background: #1f6feb; color: #fff; }
+.cmd-btn.land    { background: #3fb950; color: #0d1117; }
+.cmd-btn.arm     { background: #d29922; color: #0d1117; }
+.cmd-btn.disarm  { background: #f85149; color: #fff; }
+
+/* GPS info */
+.gps-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid #21262d;
+  font-size: 12px;
+}
+
+.gps-row:last-child { border-bottom: none; }
+.gps-row span:first-child { color: #8b949e; }
+
+/* Log */
+#log {
+  height: 120px;
+  overflow-y: auto;
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 4px;
+  padding: 8px;
+  font-size: 11px;
+  font-family: monospace;
+  margin-top: 8px;
+}
+
+.log-entry { padding: 2px 0; border-bottom: 1px solid #161b22; }
+.log-entry.info  { color: #58a6ff; }
+.log-entry.warn  { color: #d29922; }
+.log-entry.good  { color: #3fb950; }
+
+/* Span full width */
+.span-2 { grid-column: span 2; }
+
+.section-gap { margin-top: 16px; }
+.log-entry.bad { color: #f85149; }
+.cmd-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.cmd-btn:focus-visible, #login input:focus-visible { outline: 2px solid #f0f6fc; outline-offset: 2px; }
+
+.drone-icon {
+  width: 14px;
+  height: 14px;
+  background: #58a6ff;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #58a6ff;
+}
+
+/* Telemetry older than a few seconds must not look live */
+.stale .telem-item span, .stale .gps-row span:last-child, .stale #mode-badge { opacity: 0.35; }
+
+#login { margin: 16px 16px 0; }
+#login form { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+#login input {
+  flex: 1;
+  min-width: 200px;
+  padding: 10px;
+  background: #0d1117;
+  color: #c9d1d9;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+}
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+  .span-2 { grid-column: auto; }
+}
