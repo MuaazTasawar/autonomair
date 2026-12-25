@@ -10,6 +10,8 @@ from autonomair.errors import FlightError
 
 log = logging.getLogger(__name__)
 
+ARMING_TIMEOUT = 30
+
 
 class TakeoffLand:
     def __init__(
@@ -36,7 +38,14 @@ class TakeoffLand:
         set_mode(self.vehicle, "GUIDED")
 
         self.vehicle.armed = True
-        wait_until(lambda: self.vehicle.armed, 20, "Vehicle refused to arm", self._in_guided)
+        # ArduCopter calibrates its sensors while arming and sends no heartbeat for several
+        # seconds. It is still on the ground, so only the arming deadline applies here.
+        wait_until(
+            lambda: self.vehicle.armed,
+            ARMING_TIMEOUT,
+            "Vehicle refused to arm",
+            lambda: require_mode(self.vehicle, "GUIDED", link_timeout=ARMING_TIMEOUT),
+        )
         log.info("Armed; climbing to %.1f m", target)
 
         # The first takeoff command can be dropped while the motors spool up, so it is

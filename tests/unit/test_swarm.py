@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from autonomair import geo
 from autonomair.errors import FlightError
 from autonomair.swarm import SwarmCoordinator
 from autonomair.swarm import formation_controller as formations
@@ -87,6 +88,35 @@ def test_formation_does_not_drift(swarm):
     swarm.fly_formation("circle", duration=10)
     for vehicle in swarm.vehicles:
         assert len({(goto.lat, goto.lon) for goto in vehicle.gotos}) == 1
+
+
+def fly_slowly(vehicle, monkeypatch, step):
+    """Move at most ``step`` metres each time a position is commanded."""
+
+    def goto(location):
+        vehicle.gotos.append(location)
+        north, east = geo.north_east_m(vehicle.lat, vehicle.lon, location.lat, location.lon)
+        share = min(1, step / max(math.hypot(north, east), 1e-9))
+        vehicle.lat, vehicle.lon = geo.offset(vehicle.lat, vehicle.lon, north * share, east * share)
+
+    monkeypatch.setattr(vehicle, "simple_goto", goto)
+
+
+def test_hold_starts_when_the_drones_are_in_position(swarm, clock, monkeypatch):
+    swarm.takeoff_all(10)
+    fly_slowly(swarm.vehicles[2], monkeypatch, step=1)  # 20 m to go, about 18 s
+    started = clock.now
+    swarm.fly_formation("line", duration=5)
+    assert clock.now - started >= 18 + 5
+    last = swarm.vehicles[2]
+    assert geo.distance_m(last.lat, last.lon, last.gotos[-1].lat, last.gotos[-1].lon) < 0.1
+
+
+def test_drone_that_never_arrives_ends_the_formation(swarm, monkeypatch):
+    swarm.takeoff_all(10)
+    fly_slowly(swarm.vehicles[1], monkeypatch, step=0)
+    with pytest.raises(FlightError, match="did not reach the line formation"):
+        swarm.fly_formation("line", duration=5)
 
 
 def test_one_failure_is_reported_with_its_drone(swarm):

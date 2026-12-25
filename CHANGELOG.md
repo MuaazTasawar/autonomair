@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+
+- Missions could stop with `LinkLostError` while arming at normal simulator speed. ArduCopter sends
+  no heartbeat while it calibrates, and that pause was mistaken for a lost link.
+- Swarm formations were held from the moment they were commanded, so a short hold could end with drones
+  still on their way. The hold now starts when every drone is in position, and a drone that never gets
+  there ends the mission.
+
 ## 2.0.0
 
 ### Fixed: flight safety
