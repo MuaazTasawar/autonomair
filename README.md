@@ -1,417 +1,183 @@
-﻿# AutonomAir
+# AutonomAir
 
-> A full-stack autonomous drone mission system built with Python, DroneKit, and ArduPilot SITL. Covers every aspect of drone programming including autonomous navigation, computer vision, swarm coordination, real-time telemetry, and safety systems, all running in a software simulator with no hardware required.
-
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
-![Tests](https://img.shields.io/badge/Tests-18%2F18%20Passing-brightgreen)
+[![CI](https://github.com/MuaazTasawar/autonomair/actions/workflows/ci.yml/badge.svg)](https://github.com/MuaazTasawar/autonomair/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.10%20to%203.13-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-1.0.1-blue)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
----
+Autonomous drone missions on ArduPilot: waypoint flights, vision-guided landing, swarm
+formations and a live web dashboard. Everything runs in ArduPilot's SITL simulator, so no
+hardware is needed.
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Demo](#demo)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Setup & Installation](#setup--installation)
-- [Running the Project](#running-the-project)
-- [Modules](#modules)
-- [Configuration](#configuration)
-- [Running Tests](#running-tests)
-- [Windows Compatibility](#windows-compatibility)
-- [Commit History](#commit-history)
-- [What This Demonstrates](#what-this-demonstrates)
-
----
-
-## Overview
-
-AutonomAir is a portfolio-grade autonomous drone system that simulates real-world drone operations entirely in software. Using ArduPilot's SITL (Software In The Loop) simulator alongside the DroneKit Python API, the project demonstrates how professional drone systems are designed — from low-level MAVLink communication up to a live web-based ground control station.
-
-The project is structured as a set of independent modules that can each be run and tested in isolation, or combined into a full end-to-end mission sequence through a CLI menu. Every module has been verified working end-to-end on Windows with Python 3.13.
-
----
-
-## Demo
-
-### Full Mission Sequence (Option 6)
-```
---- Phase 1: Takeoff ---
-  Altitude: 0.3m / 10m
-  Altitude: 5.7m / 10m
-  Altitude: 9.5m / 10m
-[TakeoffLand] Reached 10m — hovering.
-
---- Phase 2: Waypoint Mission ---
-  Waypoint 1 / 4 | mode=AUTO | alt=10.0m  ✓
-  Waypoint 2 / 4 | mode=AUTO | alt=10.0m  ✓
-  Waypoint 3 / 4 | mode=AUTO | alt=14.7m  ✓
-  Waypoint 4 / 4 | mode=AUTO | alt=10.2m  ✓
-[WaypointMission] Mission complete.
-
---- Phase 3: RTL ---
-[TakeoffLand] Returning to launch...
---- Full mission complete ---
-```
-
-### Precision Landing (Option 3)
-```
-  [52s] Centered. Descending... alt=11.0m
-  [57s] Centered. Descending... alt=9.3m
-  [62s] Centered. Descending... alt=7.1m
-  [67s] Centered. Descending... alt=4.4m
-  [72s] Centered. Descending... alt=2.1m
-  [74s] Close to ground — executing final LAND. alt=0.9m
-[PrecisionLand] LAND mode engaged.
-```
-
-### Swarm Formation Flight (Option 4)
-```
-[Main] Flying line formation for 15 seconds...
-  Drone 0 → (-35.363263, 149.165236) alt=9.96m
-  Drone 1 → (-35.363352, 149.165252) alt=9.96m
-  Drone 2 → (-35.363441, 149.165267) alt=9.96m
-
-  Drone 0 | Mode: GUIDED | Alt: 9.9m | Bat: 90% | Armed: True
-  Drone 1 | Mode: GUIDED | Alt: 9.9m | Bat: 90% | Armed: True
-  Drone 2 | Mode: GUIDED | Alt: 9.9m | Bat: 90% | Armed: True
-```
-
-### Test Suite
-```
-18 passed in 136.50s
-```
-
----
+> **Flown in simulation only.** AutonomAir has never been tested on a physical aircraft. Read
+> [Real vehicles](#real-vehicles) before you connect one.
 
 ## Features
 
-- Autonomous arming, takeoff, hover, and landing with pre-flight checks
-- GPS waypoint mission planning and execution using the MAVLink mission protocol
-- Real-time safety monitoring — battery failsafe, geofence enforcement, heartbeat watchdog
-- OpenCV-based colored target detection with HSV masking and bounding box annotation
-- PID-controlled precision landing that guides the drone precisely over a detected ground target
-- Multi-drone swarm coordination with four formation types: line, triangle, V-shape, and circle
-- Parallel arming and takeoff across multiple SITL instances using threads
-- Live web dashboard with real-time telemetry over WebSocket at 2 Hz
-- Interactive attitude indicator rendered on HTML5 Canvas
-- Live flight path trace on an OpenStreetMap-based Leaflet map
-- Remote command panel (RTL, Land, Arm, Disarm) directly from the browser
-- Full unit and integration test suite — 18/18 tests passing
+- **Missions** that always end on the ground. Any error, Ctrl+C or SIGTERM in flight triggers a
+  return to launch.
+- **Safety monitor** for battery, geofence, altitude and link. It repeats a failsafe until the
+  vehicle confirms it, then lets a pilot take over.
+- **Precision landing** using OpenCV and a PID controller, with a simulated camera that closes the
+  control loop without a webcam.
+- **Swarm** flights in line, triangle, V and circle formations, at staggered altitudes.
+- **Dashboard** with live telemetry, map, attitude indicator and guarded commands, behind an
+  access token.
 
----
+## Quick start
 
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Flight simulator | ArduPilot SITL |
-| Drone API | DroneKit 2.9 |
-| MAVLink protocol | pymavlink |
-| Computer vision | OpenCV 4.9, NumPy |
-| Web dashboard | Flask 3.0, Flask-SocketIO, Gevent |
-| Frontend map | Leaflet.js |
-| Testing | unittest, pytest, dronekit-sitl |
-| Language | Python 3.10+ (verified on 3.13) |
-
----
-
-## Project Structure
-
-```
-autonomair/
-├── core/
-│   ├── __init__.py
-│   ├── takeoff_land.py         # Arming, takeoff, hover, landing, RTL
-│   ├── waypoint_mission.py     # MAVLink mission upload and execution
-│   └── safety_monitor.py       # Battery, geofence, and heartbeat watchdog
-├── vision/
-│   ├── __init__.py
-│   ├── target_detector.py      # OpenCV HSV color-based target detection
-│   └── precision_land.py       # PID correction loop + precision landing
-├── swarm/
-│   ├── __init__.py
-│   ├── swarm_coordinator.py    # Multi-vehicle connection and orchestration
-│   └── formation_controller.py # Formation geometry in NED frame
-├── dashboard/
-│   ├── __init__.py
-│   ├── app.py                  # Flask app factory + Socket.IO events
-│   ├── telemetry_stream.py     # Background telemetry broadcaster
-│   └── templates/
-│       └── index.html          # Live dashboard UI
-├── config/
-│   └── mission_params.json     # All tunable parameters in one place
-├── tests/
-│   ├── __init__.py
-│   └── sitl_tests.py           # Full integration and unit test suite
-├── main.py                     # CLI entry point and module runner
-├── requirements.txt
-├── .gitignore
-└── README.md
-```
-
----
-
-## Setup & Installation
-
-### Prerequisites
-
-- Python 3.10 or higher
-- pip
-- Git
-- Windows, Linux, or macOS
-
-### Step 1 — Clone the repository
+You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
 git clone https://github.com/MuaazTasawar/autonomair.git
 cd autonomair
+uv sync
+uv run autonomair
 ```
 
-### Step 2 — Create a virtual environment
+The last command starts a simulator and opens the mission menu. The simulator binary is downloaded
+the first time.
+
+Without uv, run `pip install -e .` in a virtual environment, then `autonomair`.
+`python main.py` also still works.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `autonomair` | Interactive menu |
+| `autonomair takeoff` | Take off, hover, land |
+| `autonomair waypoints` | Fly the configured waypoints and return |
+| `autonomair full` | Take off, hover, waypoints, return |
+| `autonomair precision-land` | Land on a coloured target |
+| `autonomair swarm` | Fly several drones through every formation |
+| `autonomair dashboard` | Serve the dashboard on its own |
+| `autonomair check-config` | Validate the configuration |
+
+Useful options (`autonomair --help` lists them all):
+
+| Option | Meaning |
+|---|---|
+| `--dashboard` | Serve the dashboard while a mission flies |
+| `--speedup 5` | Run the simulator five times faster |
+| `--camera 0` | Use a webcam instead of the simulated camera |
+| `--preview` | Show the camera view in a window |
+| `--config FILE` | Use another configuration file |
+| `--log-file FILE` | Also write logs to a rotating file |
+
+A webcam finds the target but cannot close the loop: its picture does not change when the
+*simulated* drone moves, so an off-centre target makes the drone drift slowly.
+
+Exit codes: `0` success, `1` mission failed, `2` bad configuration or options, `130` interrupted.
+
+## Dashboard
 
 ```bash
-python -m venv venv
-
-# Linux / macOS
-source venv/bin/activate
-
-# Windows
-venv\Scripts\activate
+uv run autonomair full --dashboard
 ```
 
-### Step 3 — Install dependencies
+Open the printed link. It contains a one-time access token.
+
+- Set `AUTONOMAIR_DASHBOARD_TOKEN` (16 characters or more) to use a fixed token. It is required
+  when `--host` is anything other than this machine.
+- The dashboard speaks plain HTTP. Put it behind a TLS reverse proxy before exposing it to a
+  network.
+- `GET /api/telemetry` returns one snapshot and needs `Authorization: Bearer <token>`.
+  `GET /healthz` is public.
+- Disarming is refused in flight. Arming asks for confirmation and needs a vehicle that is ready.
+
+## Docker
 
 ```bash
-pip install -r requirements.txt
+cp .env.example .env    # then set a token in .env
+docker compose up --build
 ```
 
-### Step 4 — Apply the Python 3.10+ compatibility patch
-
-DroneKit was built before Python 3.10 and requires a one-line patch. Open `venv/Lib/site-packages/dronekit/__init__.py`, find `import collections` and add directly below it:
-
-```python
-collections.MutableMapping = collections.abc.MutableMapping
-```
-
-### Step 5 — Verify SITL works
+Then open <http://localhost:5000> and paste the token. To fly a mission instead:
 
 ```bash
-python -c "from dronekit_sitl import SITL; s = SITL(); s.download('copter', '3.3', verbose=True); print('SITL OK')"
+docker compose run --rm autonomair full --speedup 5
 ```
-
----
-
-## Running the Project
-
-```bash
-python main.py
-```
-
-SITL starts automatically and presents the CLI menu. Select any option and the module runs immediately.
-
----
-
-### Option 1 — Takeoff, Hover & Land
-
-Arms the drone, climbs to 10m, hovers for 5 seconds, lands. Fully autonomous with no input required.
-
----
-
-### Option 2 — Waypoint Mission
-
-Takes off and executes a 4-waypoint GPS mission in AUTO mode, then returns to launch.
-
----
-
-### Option 3 — Precision Landing (Vision)
-
-Requires a webcam. Takes off to 15m, detects a green object using OpenCV, uses a PID loop to center above it, then descends and lands. Hold a bright green object in front of your webcam.
-
----
-
-### Option 4 — Swarm Formation Flight
-
-Automatically starts 3 SITL instances and flies them through line, triangle, V-shape, and circle formations. No manual setup required.
-
----
-
-### Option 5 — Live Telemetry Dashboard
-
-Open `http://localhost:5000` in your browser. To see live telemetry during flight, run a second terminal:
-
-```bash
-python -c "
-import json
-from dronekit import connect
-from dashboard.app import create_app
-
-with open('config/mission_params.json') as f:
-    config = json.load(f)
-
-vehicle = connect('tcp:127.0.0.1:5760', wait_ready=True)
-app, socketio, stream = create_app(vehicle=vehicle, config=config)
-socketio.run(app, host='0.0.0.0', port=5000)
-"
-```
-
----
-
-### Option 6 — Full Mission Sequence
-
-Runs takeoff, waypoint mission, and RTL back to back. Best for portfolio demo recording.
-
----
-
-### Option 7 — Run Tests
-
-Runs all 18 tests against a live SITL instance. Expected: `18 passed`.
-
----
-
-## Modules
-
-### Core — Takeoff, Land & Navigation
-
-**`core/safety_monitor.py`** runs in a background thread monitoring battery level, geofence radius using the Haversine formula, and MAVLink heartbeat. Triggers RTL via direct MAVLink on any breach.
-
-**`core/takeoff_land.py`** handles the full flight sequence. Uses direct MAVLink `SET_MODE` commands instead of DroneKit's mode setter, which is unreliable on TCP. Disables ArduPilot pre-arm checks for SITL, waits for GPS fix, retries arming and takeoff until confirmed.
-
-**`core/waypoint_mission.py`** builds and uploads MAVLink missions from GPS coordinate lists, executes in AUTO mode, and monitors waypoint progress in real time.
-
----
-
-### Vision — Target Detection & Precision Landing
-
-**`vision/target_detector.py`** converts frames to HSV, applies color masking, removes noise with morphological operations, and returns the largest contour's centroid and bounding box.
-
-**`vision/precision_land.py`** computes pixel error from centroid to frame center, runs a PID controller to produce NED corrections, sends them via `SET_POSITION_TARGET_GLOBAL_INT`, and descends in steps once centered within 80px.
-
----
-
-### Swarm — Multi-Drone Formation Flight
-
-**`swarm/formation_controller.py`** is pure geometry — calculates GPS offsets for line, triangle, V-shape, and circle formations in NED frame, rotated by lead drone heading.
-
-**`swarm/swarm_coordinator.py`** connects to multiple SITL instances, applies MAVLink arming and mode switching per drone, coordinates parallel takeoff using threads, and updates formation positions every 2 seconds.
-
----
-
-### Dashboard — Real-Time Telemetry
-
-**`dashboard/`** is a Flask app using Gevent and Socket.IO. Emits full telemetry at 2 Hz. The frontend is a single HTML file with an HTML5 Canvas attitude indicator, Leaflet map, battery bar, command panel, and event log.
-
----
 
 ## Configuration
 
-`config/mission_params.json` controls all runtime parameters:
+Settings live in [`config/mission_params.json`](config/mission_params.json). Another file can be
+chosen with `--config` or `AUTONOMAIR_CONFIG`. Unknown keys and unsafe values are rejected at
+startup, so a misspelt limit never silently falls back to a default. Distances are metres, speeds
+m/s and times seconds.
 
-```json
-{
-  "default_altitude": 10,
-  "default_airspeed": 5,
-  "takeoff_altitude": 10,
-  "geofence_radius": 500,
-  "battery_failsafe_percent": 20,
-  "formation_spacing": 10,
-  "target_color_lower": [25, 40, 40],
-  "target_color_upper": [95, 255, 255]
-}
-```
+| Setting | Default | Meaning |
+|---|---|---|
+| `takeoff_altitude`, `rtl_altitude` | 10, 15 | Climb and return altitudes |
+| `waypoints` | 4 points | The mission; must fit inside the geofence |
+| `waypoint_acceptance_radius` | 2 | How close counts as reached |
+| `geofence_radius`, `max_altitude` | 500, 120 | Crossing either triggers a return |
+| `battery_failsafe_percent` | 20 | Return to launch at this level |
+| `battery_critical_percent` | 10 | Land immediately at this level |
+| `link_timeout` | 5 | Heartbeat silence that counts as a lost link |
+| `swarm_size`, `formation_spacing` | 3, 10 | Number of drones and distance between them |
+| `formation_altitude_step` | 2 | Vertical gap between drones |
+| `target_color_lower`, `target_color_upper` | green | Target colour range in OpenCV HSV |
+| `camera_hfov_deg` | 62 | Horizontal field of view of the camera |
+| `landing_*`, `target_lost_timeout` | | Landing controller speed, gains and patience |
+| `*_timeout` | | How long each flight step may take |
 
----
+## Safety behaviour
 
-## Running Tests
+| Situation | Response |
+|---|---|
+| Not ready, low battery, no home, waypoint outside the fence | Never arms |
+| Battery low, or geofence or altitude limit crossed | Return to launch |
+| Battery critical | Land immediately |
+| Error, Ctrl+C or SIGTERM in flight | Return to launch, wait for landing |
+| Landing target lost | Hold, then land in place |
+| Pilot or dashboard changes the mode | Mission stops and sends nothing more |
+| Link lost | Mission fails; the autopilot's own failsafe must act |
+
+### Real vehicles
+
+`--connect ADDRESS` flies a real vehicle, for example `--connect udp:127.0.0.1:14550`. Repeat it to
+fly a swarm. In this mode the autopilot's arming checks and failsafes are left alone; they are
+switched off only in the simulator. AutonomAir does set `RTL_ALT` and `WPNAV_RADIUS` from the
+configuration. Before trying it:
+
+- Replace the example waypoints. They are near Canberra, Australia.
+- Configure ArduPilot's own geofence, battery, RC and ground-station failsafes. This monitor runs on
+  your computer and cannot help once the link is gone.
+- Precision landing assumes a camera that points straight down and stays level.
+- Test with the propellers off, keep a pilot on the RC transmitter, and follow local law.
+
+## Development
 
 ```bash
-python -m pytest tests/sitl_tests.py -v
+uv run pytest            # unit tests, about half a minute
+uv run pytest -m sitl    # real simulator flights, about 7 minutes
+uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
 ```
-TestSafetyMonitor::test_haversine_known_distance    PASSED
-TestSafetyMonitor::test_haversine_zero_distance     PASSED
-TestSafetyMonitor::test_monitor_starts_and_stops    PASSED
-TestTakeoffLand::test_arm_and_takeoff               PASSED
-TestTakeoffLand::test_land                          PASSED
-TestTakeoffLand::test_return_to_launch              PASSED
-TestTakeoffLand::test_vehicle_becomes_armable       PASSED
-TestWaypointMission::test_goto_changes_mode         PASSED
-TestWaypointMission::test_mission_upload            PASSED
-TestFormationController::test_circle_formation      PASSED
-TestFormationController::test_invalid_formation     PASSED
-TestFormationController::test_lead_drone_origin     PASSED
-TestFormationController::test_line_formation        PASSED
-TestFormationController::test_spacing_respected     PASSED
-TestFormationController::test_triangle_formation    PASSED
-TestFormationController::test_v_shape_formation     PASSED
-TestTelemetryStream::test_snapshot_keys             PASSED
-TestTelemetryStream::test_stream_starts_stops       PASSED
-
-========================= 18 passed in 136.50s =========================
+autonomair/
+├── cli.py            Command line and menu
+├── missions.py       Complete missions and in-flight recovery
+├── simulator.py      SITL processes
+├── config.py         Typed, validated settings
+├── core/             Vehicle commands, takeoff, waypoints, safety monitor
+├── vision/           Cameras, target detection, precision landing
+├── swarm/            Formation geometry and coordination
+└── dashboard/        Flask and Socket.IO server, web page
+tests/unit/           Fast tests against a fake vehicle and clock
+tests/integration/    Flights in the simulator
 ```
 
----
+See [`docs/production-plan.md`](docs/production-plan.md) for the reasoning behind this design, and
+[`CHANGELOG.md`](CHANGELOG.md) for what changed.
 
-## Windows Compatibility
+### Known limitations
 
-Verified on Windows 11, Python 3.13. Key fixes applied:
+- DroneKit is no longer actively developed. AutonomAir patches it for current Python versions at import.
+- `dronekit-sitl` provides ArduCopter 3.3, an old release, and downloads it over plain HTTP without
+  a checksum. Run it on a trusted network.
+- The dashboard page loads Leaflet, Socket.IO and map tiles from the internet.
 
-- **DroneKit Python 3.10+ patch** — `collections.MutableMapping` monkey-patched
-- **SITL launch args** — `[]` instead of dict (dronekit-sitl bug on Windows)
-- **MAVLink mode switching** — direct `set_mode_send` bypasses DroneKit's unreliable TCP setter
-- **Dashboard async** — Gevent replaces Eventlet which breaks on Python 3.13
-- **Test SITL isolation** — tests use `instance=9` to avoid port conflict with main SITL
+## License
 
----
-
-## Commit History
-
-```
-v1.0.1
-  fix(tests)      — SITL instance 9, fix mission count assertion
-  fix(swarm)      — MAVLink arming and mode switching per drone
-  fix(main)       — restore precision land, fix takeoff order
-  fix(vision)     — MAVLink position commands, tuned PID gains
-  fix(core)       — fix arm_and_takeoff indentation bug
-  fix(dashboard)  — gevent for Python 3.13 compatibility
-  fix(waypoint)   — MAVLink AUTO mode, improved monitoring
-  fix(core)       — LAND and RTL via MAVLink
-  fix(core)       — direct MAVLink SET_MODE for GUIDED
-  fix(core)       — full init wait, retry logic, monitor timing
-  fix(core)       — disable SITL pre-arm checks
-  fix(core)       — GPS fix wait before GUIDED
-  fix(core)       — heartbeat calculation fix
-  feat(dashboard) — telemetry stream and live dashboard
-  feat(swarm)     — formation controller and swarm coordinator
-  feat(vision)    — target detector and precision landing
-  feat(core)      — safety monitor, takeoff/land, waypoints
-  scaffold        — project structure and config
-  init            — initialize repository
-```
-
----
-
-## What This Demonstrates
-
-| Skill | Where |
-|---|---|
-| Autonomous navigation | `core/waypoint_mission.py` — MAVLink protocol, GPS waypoints |
-| Real-time control | `core/takeoff_land.py` — arming sequences, altitude loops |
-| Safety engineering | `core/safety_monitor.py` — watchdog threads, failsafes |
-| Computer vision | `vision/target_detector.py` — HSV masking, contour detection |
-| PID control | `vision/precision_land.py` — pixel error to NED correction |
-| Multi-agent systems | `swarm/` — threads, formation geometry, NED frame math |
-| Full-stack development | `dashboard/` — Flask, Socket.IO, WebSocket, Leaflet |
-| Embedded protocols | All modules — MAVLink, DroneKit, TCP/UDP |
-| Cross-platform debugging | Python 3.13 compatibility patches for third-party libs |
-| Testing | 18 integration tests against live SITL simulator |
-| Software architecture | Module separation, factory pattern, config-driven design |
-
----
-
-*Built with DroneKit + ArduPilot SITL. No hardware required. Verified on Windows 11, Python 3.13.*
+[MIT](LICENSE)
