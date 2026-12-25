@@ -1,6 +1,6 @@
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
-FROM python:3.13-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 # OpenCV's shared libraries
 RUN apt-get update \
