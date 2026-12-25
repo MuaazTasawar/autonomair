@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AutonomAir Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}"/>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js" integrity="sha512-8ExARjWWkIllMlNzVg7JKq9RKWPlJABQUNq6YvAjE/HobctjH/NA+bSiDMDvouBVjp4Wwnf1VP1OEv7Zgjtuxw=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</head>
+<body>
+<header>
+  <h1>✦ AutonomAir</h1>
+  <div id="connection-status">
+    <div id="status-dot"></div>
+    <span id="status-text">Disconnected</span>
+  </div>
+</header>
+
+<section id="login" class="card" hidden>
+  <h2>Access token required</h2>
+  <p id="login-message">Paste the token printed when the dashboard started.</p>
+  <form>
+    <input id="token" type="password" autocomplete="off" aria-label="Access token" required/>
+    <button class="cmd-btn rtl" type="submit">Connect</button>
+  </form>
+</section>
+
+<div class="grid stale" id="panels">
+
+  <!-- Card 1: Flight data -->
+  <div class="card">
+    <h2>Flight Data</h2>
+    <div id="mode-badge">UNKNOWN</div>
+    <div class="telem-grid">
+      <div class="telem-item">
+        <label>Altitude (m)</label>
+        <span id="alt">—</span>
+      </div>
+      <div class="telem-item">
+        <label>Heading (°)</label>
+        <span id="heading">—</span>
+      </div>
+      <div class="telem-item">
+        <label>Groundspeed</label>
+        <span id="groundspeed">—</span>
+      </div>
+      <div class="telem-item">
+        <label>Airspeed</label>
+        <span id="airspeed">—</span>
+      </div>
+      <div class="telem-item">
+        <label>Armed</label>
+        <span id="armed">—</span>
+      </div>
+      <div class="telem-item">
+        <label>EKF</label>
+        <span id="ekf">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2: Attitude -->
+  <div class="card">
+    <h2>Attitude Indicator</h2>
+    <canvas id="attitude-canvas" width="180" height="180" role="img" aria-label="Attitude indicator"></canvas>
+  </div>
+
+  <!-- Card 3: Battery & Power -->
+  <div class="card">
+    <h2>Power</h2>
+    <div class="telem-item">
+      <label>Battery Level</label>
+      <span id="battery-pct">—</span>
+    </div>
+    <div class="battery-wrap">
+      <div class="battery-bar">
+        <div class="battery-fill" id="battery-fill"></div>
+      </div>
+    </div>
+    <div class="telem-item section-gap">
+      <label>Voltage (V)</label>
+      <span id="battery-v">—</span>
+    </div>
+    <h2 class="section-gap">Commands</h2>
+    <div class="cmd-grid">
+      <button class="cmd-btn rtl" data-action="rtl" disabled>RTL</button>
+      <button class="cmd-btn land" data-action="land" disabled>Land</button>
+      <button class="cmd-btn arm" data-action="arm" disabled>Arm</button>
+      <button class="cmd-btn disarm" data-action="disarm" disabled>Disarm</button>
+    </div>
+  </div>
+
+  <!-- Card 4: Map (spans 2 cols) -->
+  <div class="card span-2">
+    <h2>Live Position</h2>
+    <div id="map"></div>
+  </div>
+
+  <!-- Card 5: GPS -->
+  <div class="card">
+    <h2>GPS</h2>
+    <div class="gps-row"><span>Latitude</span>  <span id="lat">—</span></div>
+    <div class="gps-row"><span>Longitude</span> <span id="lon">—</span></div>
+    <div class="gps-row"><span>Fix Type</span>  <span id="gps-fix">—</span></div>
+    <div class="gps-row"><span>Satellites</span><span id="satellites">—</span></div>
+    <div class="gps-row"><span>Roll</span>      <span id="roll">—</span></div>
+    <div class="gps-row"><span>Pitch</span>     <span id="pitch">—</span></div>
+    <div class="gps-row"><span>Yaw</span>       <span id="yaw">—</span></div>
+    <h2 class="section-gap">Event Log</h2>
+    <div id="log" role="log"></div>
+  </div>
+
+</div>
+</body>
+</html>
