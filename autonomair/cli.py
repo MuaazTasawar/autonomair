@@ -98,8 +98,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             _swarm(args, settings)
         else:
             if args.dashboard or args.command in ("dashboard", "menu"):
-                # Loading the web stack can take seconds, long enough to starve the vehicle
-                # link into a timeout, so it must never happen while something is flying.
+                # Loading the web stack can keep the machine busy for many seconds, so it is
+                # done before anything flies.
 
                 import autonomair.dashboard.app  # noqa: F401
             with _vehicle(args) as vehicle:

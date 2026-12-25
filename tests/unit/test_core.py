@@ -27,6 +27,40 @@ def test_takeoff_then_land(vehicle, config):
     assert vehicle.modes_sent == ["GUIDED", "LAND"]
 
 
+def test_silence_while_arming_is_not_a_lost_link(vehicle, config, clock):
+    # ArduCopter calibrates its sensors while arming and sends no heartbeat meanwhile.
+    calibration = 8.0
+
+    class Calibrating(type(vehicle)):
+        arming_since = None
+
+        @property
+        def armed(self):
+            return self._armed
+
+        @armed.setter
+        def armed(self, value):
+            self.arming_since = clock.now
+
+        def tick(self, dt):
+            if self.arming_since is not None and not self._armed:
+                silent = clock.now - self.arming_since
+                self._armed = silent >= calibration
+                self.last_heartbeat = 0.2 if self._armed else silent
+            super().tick(dt)
+
+    vehicle.__class__ = Calibrating
+    TakeoffLand(vehicle, config, simulation=True).arm_and_takeoff(5)
+    assert vehicle.alt >= 4.75
+
+
+def test_vehicle_that_never_arms_is_an_error(vehicle, config, monkeypatch):
+    never = property(lambda self: False, lambda self, value: None)
+    monkeypatch.setattr(type(vehicle), "armed", never)
+    with pytest.raises(FlightError, match="refused to arm"):
+        TakeoffLand(vehicle, config, simulation=True).arm_and_takeoff(5)
+
+
 def test_checks_are_only_disabled_in_simulation(vehicle, config):
     TakeoffLand(vehicle, config, simulation=False).arm_and_takeoff(5)
     assert set(vehicle.parameters) == {"RTL_ALT", "WPNAV_RADIUS"}

@@ -29,6 +29,18 @@ def vehicle():
         vehicle.close()
 
 
+def test_takeoff_at_normal_speed():
+    # The other tests run faster than real time, which hides delays such as the pause in
+    # heartbeats while the vehicle arms.
+    with simulator.sitl(FIRST_INSTANCE, speedup=1) as address:
+        vehicle = connect_vehicle(address)
+        try:
+            missions.takeoff_and_land(vehicle, CONFIG, simulation=True)
+            assert not vehicle.armed
+        finally:
+            vehicle.close()
+
+
 @pytest.fixture
 def modes(vehicle):
     """Every mode the autopilot reports during a test, without repeats."""

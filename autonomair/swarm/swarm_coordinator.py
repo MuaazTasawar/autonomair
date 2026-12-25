@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from autonomair import geo
 from autonomair.config import MissionConfig
 from autonomair.core.safety_monitor import SafetyMonitor
 from autonomair.core.takeoff_land import TakeoffLand
@@ -69,7 +70,7 @@ class SwarmCoordinator:
         self._each("take off", lambda i: self._flights[i].arm_and_takeoff(self._altitude(i)))
 
     def fly_formation(self, formation: str, duration: float = 30) -> None:
-        """Form up around the lead, which holds its position, for ``duration`` seconds."""
+        """Form up around the lead, which stays put, then hold for ``duration`` seconds."""
         from dronekit import LocationGlobalRelative
 
         if not self.vehicles:
@@ -85,8 +86,9 @@ class SwarmCoordinator:
             here.lon,
             lead.heading or 0,
         )
-        log.info("Flying %s for %.0f s", formation, duration)
-        end = time.monotonic() + duration
+        log.info("Forming %s", formation)
+        end = None  # set once every drone has arrived
+        deadline = time.monotonic() + self.config.waypoint_timeout
         while True:
             for index, vehicle in enumerate(self.vehicles):
                 try:
@@ -95,9 +97,22 @@ class SwarmCoordinator:
                     raise FlightError(f"Drone {index} left the formation: {exc}") from exc
                 lat, lon = targets[index]
                 vehicle.simple_goto(LocationGlobalRelative(lat, lon, self._altitude(index)))
-            if time.monotonic() >= end:
+            now = time.monotonic()
+            if end is None and self._in_position(targets):
+                log.info("In position; holding %s for %.0f s", formation, duration)
+                end = now + duration
+            if end is None and now >= deadline:
+                raise FlightError(f"The swarm did not reach the {formation} formation in time")
+            if end is not None and now >= end:
                 return
             time.sleep(1)
+
+    def _in_position(self, targets: Sequence[tuple[float, float]]) -> bool:
+        frames = [vehicle.location.global_relative_frame for vehicle in self.vehicles]
+        return all(
+            geo.distance_m(frame.lat, frame.lon, *target) <= self.config.waypoint_acceptance_radius
+            for frame, target in zip(frames, targets, strict=True)
+        )
 
     def land_all(self) -> None:
         self._each("land", lambda i: self._flights[i].land())
